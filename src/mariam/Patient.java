@@ -17,6 +17,7 @@ public class Patient {
 
     private ArrayList<String> medicalHistory; // bardo change law fe 7aga
     private ArrayList<String> appointments; // change variable to list of appointments
+    private ArrayList<String> invoices; // nafs elkalam
 
     public Patient(String name, String phoneNumber,
                    String address, LocalDate dateOfBirth,
@@ -29,9 +30,6 @@ public class Patient {
         setDateOfBirth(dateOfBirth);
         setEmergencyContactName(emergencyContactName);
         setEmergencyContactNumber(emergencyContactNumber);
-
-        this.medicalHistory = new ArrayList<>();
-        this.appointments = new ArrayList<>();
         this.id = generateId();
     }
 
@@ -111,21 +109,5 @@ public class Patient {
             throw new IllegalArgumentException("Invalid phone number.");
         }
         this.emergencyContactNumber = emergencyContactNumber.trim();
-    }
-
-    public ArrayList<String> getMedicalHistory() {
-        return new ArrayList<>(medicalHistory);
-    }
-
-    public void setMedicalHistory(ArrayList<String> medicalHistory) {
-        this.medicalHistory = medicalHistory;
-    }
-
-    public ArrayList<String> getAppointments() {
-        return new ArrayList<>(appointments);
-    }
-
-    public void setAppointments(ArrayList<String> appointments) {
-        this.appointments = appointments;
     }
 }
