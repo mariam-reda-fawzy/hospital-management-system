@@ -39,7 +39,7 @@ public class Department {
         this.name = name.trim();
     }
 
-    
+
     // Display department information
     @Override
     public String toString() {
