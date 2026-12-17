@@ -79,7 +79,7 @@ public class DepartmentManager {
         d.setName(newName);
     }
 
-    
+
     public void removeDepartment(String id) {
         Department d = searchDepartmentById(id);
 
