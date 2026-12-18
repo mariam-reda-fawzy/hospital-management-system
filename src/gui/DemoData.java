@@ -1,5 +1,16 @@
 package gui;
 
+import Appointment.model.Appointment;
+import Appointment.model.AppointmentPriority;
+import Appointment.model.QueueToken;
+import Consultation.Model.Consultation;
+import Consultation.Model.PrescriptionItem;
+import Consultation.Model.VitalSigns;
+import gui.integration.IdBridge;
+import gui.integration.Slots;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import model.billing.Invoice;
 import model.billing.InvoiceItem;
 import model.billing.Payment;
@@ -109,6 +120,65 @@ final class DemoData {
         item(ctx, i5, "Consultation – Dr. " + sara.getName(), 1, sara.getConsultationFee());
         item(ctx, i5, name(ctx, insulin), 1, 340);
         pay(ctx, i5, 200, PaymentMethod.CARD);
+
+        try {
+            visits(ctx, ctx.patients().getAllPatients(), List.of(ahmed, sara, khaled, omar, laila), paracetamol);
+        } catch (RuntimeException | IOException e) {
+            // Sample visits are optional; the app works without them.
+            System.out.println("Sample visits skipped: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Books upcoming visits through the appointment facade, checks today's patients in, calls one
+     * and opens a consultation with a prescription, so every screen has something to show.
+     */
+    private static void visits(AppContext ctx, List<Patient> patients, List<Doctor> doctors, String medicationId)
+            throws IOException {
+        if (!ctx.appointments().getAppointments().isEmpty()) {
+            return;
+        }
+        AppointmentPriority[] priorities = {AppointmentPriority.NORMAL, AppointmentPriority.HIGH,
+                AppointmentPriority.NORMAL, AppointmentPriority.URGENT, AppointmentPriority.NORMAL};
+        List<Appointment> todays = new ArrayList<>();
+        int n = 0;
+        for (Doctor d : doctors) {
+            LocalDate day = Slots.nextAvailableDay(ctx, d, LocalDate.now());
+            if (day == null) {
+                continue;
+            }
+            List<LocalTime> free = Slots.free(ctx, d, day, null, d.getAppointmentDuration());
+            for (int k = 0; k < Math.min(3, free.size()); k++) {
+                Patient p = patients.get(n % patients.size());
+                LocalTime start = free.get(k * Math.max(1, free.size() / 4));
+                Appointment a = ctx.appointments().bookAppointment(
+                        IdBridge.toAppointmentPatient(p.getId()), IdBridge.toAppointmentDoctor(d.getId()),
+                        IdBridge.toAppointmentDepartment(d.getDepartment().getId()),
+                        day, start, start.plusMinutes(d.getAppointmentDuration()), priorities[n % priorities.length]);
+                n++;
+                if (day.equals(LocalDate.now())) {
+                    todays.add(a);
+                }
+            }
+        }
+        // Today's first visits arrive; the first doctor calls their next patient and starts the consultation.
+        for (int k = 0; k < Math.min(4, todays.size()); k++) {
+            ctx.appointments().checkInPatient(todays.get(k).getId());
+        }
+        if (!todays.isEmpty()) {
+            Appointment first = todays.get(0);
+            QueueToken called = ctx.appointments().callNextPatient(first.getDoctorId());
+            if (called != null) {
+                ctx.appointments().startConsultation(called.getAppointmentId());
+                Consultation c = ctx.consultations().openConsultation(ctx.nextId("CON"),
+                        IdBridge.toPeoplePatient(called.getPatientId()), IdBridge.toPeopleDoctor(called.getDoctorId()),
+                        called.getAppointmentId(), "Headache and mild fever for two days",
+                        new VitalSigns("128/84", 88, 97, 37.9));
+                String medName = ctx.medications().findById(medicationId).map(m -> m.getMedicineName()).orElse("Medication");
+                ctx.prescriptions().createPrescription(ctx.nextId("RX"), c.getId(), List.of(
+                        new PrescriptionItem(medicationId, medName, "500 mg", "Three times daily", 5, 15, "After meals")));
+            }
+        }
     }
 
     private static Doctor doctor(AppContext ctx, String name, String phone, Department dept, String specialty,

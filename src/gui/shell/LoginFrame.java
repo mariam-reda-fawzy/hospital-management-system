@@ -10,13 +10,15 @@ import gui.components.TextInput;
 import gui.components.Ui;
 import gui.theme.Palette;
 import gui.theme.Typography;
-import people.Validations;
+import auth.AuthService;
+import gui.components.PasswordInput;
 
 import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 import java.awt.BasicStroke;
@@ -41,13 +43,17 @@ import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Sign-in screen: the user's name plus the role they work as (drives navigation). */
+/** Sign-in screen: username and password, plus the role to work as (drives navigation). */
 public class LoginFrame extends JFrame {
 
     private final AppContext ctx;
     private final List<RoleTile> tiles = new ArrayList<>();
-    private final TextInput nameField = new TextInput("e.g. Sara Mahmoud", "user");
+    private final TextInput usernameField = new TextInput("Your staff username", "user");
+    private final PasswordInput passwordField = new PasswordInput("Your password");
+    private final JLabel usernameError = fieldError();
+    private final JLabel passwordError = fieldError();
     private final JLabel errorLabel = Ui.label(" ", Typography.SMALL_BOLD, Palette.CORAL_DARK);
+    private final AppButton signInButton = new AppButton("Sign in", "arrowRight", AppButton.Variant.PRIMARY);
     private final BrandPanel brand;
     private Role selectedRole = Role.ADMINISTRATOR;
 
@@ -55,8 +61,8 @@ public class LoginFrame extends JFrame {
         super("Mediora · Sign in");
         this.ctx = ctx;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(1120, 720);
-        setMinimumSize(new Dimension(980, 680));
+        setSize(1120, 790);
+        setMinimumSize(new Dimension(980, 760));
         setLocationRelativeTo(null);
         setIconImage(BrandMark.image(64));
 
@@ -73,18 +79,28 @@ public class LoginFrame extends JFrame {
         JPanel column = new JPanel();
         column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
         column.setOpaque(false);
-        column.setPreferredSize(new Dimension(430, 620));
+        column.setPreferredSize(new Dimension(430, 700));
 
         JLabel title = Ui.label("Welcome back", Typography.font(Font.BOLD, 26), Palette.INK);
-        JLabel sub = Ui.label("Sign in and pick the role you're working as today.", Typography.BODY, Palette.MUTED);
-        JLabel nameLabel = Ui.label("YOUR NAME", Typography.TINY, Palette.MUTED);
-        nameLabel.setLabelFor(nameField);
-        nameField.getAccessibleContext().setAccessibleName("Your name");
-        nameField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-        nameField.addActionListener(e -> signIn());
-        JLabel roleLabel = Ui.label("ROLE", Typography.TINY, Palette.MUTED);
+        JLabel sub = Ui.label("Sign in with your staff account and pick today's role.", Typography.BODY, Palette.MUTED);
 
-        JPanel roles = Ui.transparent(new GridLayout(0, 1, 0, 8));
+        JLabel usernameLabel = Ui.label("USERNAME", Typography.TINY, Palette.MUTED);
+        usernameLabel.setLabelFor(usernameField);
+        usernameField.getAccessibleContext().setAccessibleName("Username");
+        usernameField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        usernameField.addActionListener(e -> passwordField.requestFocusInWindow());
+        usernameField.onChange(() -> clearMessage(usernameError));
+
+        JLabel passwordLabel = Ui.label("PASSWORD", Typography.TINY, Palette.MUTED);
+        passwordLabel.setLabelFor(passwordField);
+        passwordField.getAccessibleContext().setAccessibleName("Password");
+        passwordField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        passwordField.addActionListener(e -> signIn());
+        passwordField.onChange(() -> clearMessage(passwordError));
+
+        JLabel roleLabel = Ui.label("WORK AS", Typography.TINY, Palette.MUTED);
+
+        JPanel roles = Ui.transparent(new GridLayout(0, 1, 0, 6));
         for (Role role : Role.values()) {
             RoleTile tile = new RoleTile(role);
             tiles.add(tile);
@@ -92,26 +108,34 @@ public class LoginFrame extends JFrame {
         }
         tiles.get(0).setSelected(true);
 
-        AppButton signIn = new AppButton("Enter workspace", "arrowRight", AppButton.Variant.PRIMARY);
-        signIn.setHorizontalTextPosition(AppButton.LEFT);
-        signIn.addActionListener(e -> signIn());
+        signInButton.setHorizontalTextPosition(AppButton.LEFT);
+        signInButton.addActionListener(e -> signIn());
         JPanel buttonRow = Ui.transparent(new BorderLayout());
-        buttonRow.add(signIn, BorderLayout.CENTER);
+        buttonRow.add(signInButton, BorderLayout.CENTER);
         buttonRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
 
         JLabel foot = Ui.label("Your role decides which modules appear in the workspace.", Typography.SMALL, Palette.MUTED);
 
-        for (JComponent c : new JComponent[]{title, sub, nameLabel, nameField, roleLabel, roles, errorLabel, buttonRow, foot}) {
+        for (JComponent c : new JComponent[]{title, sub, usernameLabel, usernameField, usernameError, passwordLabel,
+                passwordField, passwordError, roleLabel, roles, errorLabel, buttonRow, foot}) {
             c.setAlignmentX(Component.LEFT_ALIGNMENT);
         }
         column.add(title);
         column.add(Ui.gap(0, 4));
         column.add(sub);
-        column.add(Ui.gap(0, 26));
-        column.add(nameLabel);
+        column.add(Ui.gap(0, 22));
+        column.add(usernameLabel);
         column.add(Ui.gap(0, 6));
-        column.add(nameField);
-        column.add(Ui.gap(0, 20));
+        column.add(usernameField);
+        column.add(Ui.gap(0, 4));
+        column.add(usernameError);
+        column.add(Ui.gap(0, 6));
+        column.add(passwordLabel);
+        column.add(Ui.gap(0, 6));
+        column.add(passwordField);
+        column.add(Ui.gap(0, 4));
+        column.add(passwordError);
+        column.add(Ui.gap(0, 8));
         column.add(roleLabel);
         column.add(Ui.gap(0, 6));
         column.add(roles);
@@ -125,6 +149,9 @@ public class LoginFrame extends JFrame {
         JPanel holder = new JPanel(new GridBagLayout());
         holder.setBackground(Palette.WHITE);
         holder.add(column);
+        SwingUtilities.invokeLater(() -> {
+            usernameField.requestFocusInWindow();
+        });
         return holder;
     }
 
@@ -133,29 +160,58 @@ public class LoginFrame extends JFrame {
         tiles.forEach(t -> t.setSelected(t.role == role));
     }
 
-    private void signIn() {
-        String name = nameField.getText().trim();
-        if (name.isEmpty()) {
-            nameField.setError(true);
-            errorLabel.setText("Please tell us who is signing in.");
-            nameField.requestFocusInWindow();
-            return;
-        }
-        if (!Validations.isValidName(name)) {
-            nameField.setError(true);
-            errorLabel.setText("Names can contain letters and spaces only.");
-            return;
-        }
-        MainFrame frame = new MainFrame(ctx, new Session(name, selectedRole));
-        frame.setVisible(true);
-        dispose();
+    private static JLabel fieldError() {
+        JLabel label = Ui.label(" ", Typography.SMALL, Palette.CORAL_DARK);
+        label.setIcon(null);
+        return label;
     }
 
-    @Override
-    public void dispose() {
-        brand.stop();
-        super.dispose();
+    private static void clearMessage(JLabel label) {
+        label.setText(" ");
     }
+
+    private void signIn() {
+        AuthService auth = ctx.auth();
+
+        String username = usernameField.getText();
+        char[] password = passwordField.getPassword();
+        try {
+            // 1. Formats: each field gets its own message.
+            String userProblem = AuthService.usernameProblem(username);
+            String passProblem = AuthService.passwordProblem(new String(password));
+            usernameError.setText(userProblem == null ? " " : userProblem);
+            passwordError.setText(passProblem == null ? " " : passProblem);
+            usernameField.setError(userProblem != null);
+            passwordField.setError(passProblem != null);
+            errorLabel.setText(" ");
+            if (userProblem != null || passProblem != null) {
+                (userProblem != null ? usernameField : passwordField).requestFocusInWindow();
+                return;
+            }
+
+            // 2. Credentials.
+            switch (auth.signIn(username, password)) {
+                case SUCCESS -> {
+                    MainFrame frame = new MainFrame(ctx, new Session(username, selectedRole));
+                    frame.setVisible(true);
+                    dispose();
+                }
+                case WRONG_CREDENTIALS -> {
+
+                    errorLabel.setText("Incorrect username or password. ");
+                    usernameField.setError(true);
+                    passwordField.setError(true);
+                    passwordField.setText("");
+                    passwordField.requestFocusInWindow();
+                }
+
+            }
+        } finally {
+            java.util.Arrays.fill(password, '\0');
+        }
+    }
+
+    /** Disables sign-in while the account is locked and shows a countdown. */
 
     /** Selectable card describing a role. */
     private final class RoleTile extends JPanel {
@@ -167,11 +223,11 @@ public class LoginFrame extends JFrame {
             super(new BorderLayout(12, 0));
             this.role = role;
             setOpaque(false);
-            setBorder(new EmptyBorder(9, 12, 9, 16));
+            setBorder(new EmptyBorder(6, 12, 6, 16));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setFocusable(true);
             getAccessibleContext().setAccessibleName(role.label() + " role");
-            add(new IconBadge(role.icon(), 36, Palette.ICE_SOFT, Palette.TEAL, false), BorderLayout.WEST);
+            add(new IconBadge(role.icon(), 32, Palette.ICE_SOFT, Palette.TEAL, false), BorderLayout.WEST);
             add(Ui.vstack(0, Ui.label(role.label(), Typography.BODY_BOLD, Palette.INK),
                     Ui.label(role.description(), Typography.SMALL, Palette.MUTED)), BorderLayout.CENTER);
             addMouseListener(new MouseAdapter() {

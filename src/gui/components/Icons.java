@@ -236,6 +236,37 @@ public final class Icons {
                 circle(g, 7, 18, 2);
                 circle(g, 17, 18, 2);
             }
+            case "lock" -> {
+                rr(g, 5, 10.5, 14, 10, 2.5);
+                path(g, "M8 10.5 V7.5 Q8 3.5 12 3.5 Q16 3.5 16 7.5 V10.5");
+                line(g, 12, 14.5, 12, 16.5);
+            }
+            case "eye" -> {
+                path(g, "M2.5 12 Q7 5 12 5 Q17 5 21.5 12 Q17 19 12 19 Q7 19 2.5 12 Z");
+                circle(g, 12, 12, 3);
+            }
+            case "eyeOff" -> {
+                path(g, "M2.5 12 Q7 5 12 5 Q17 5 21.5 12 Q17 19 12 19 Q7 19 2.5 12 Z");
+                line(g, 4, 4, 20, 20);
+            }
+            case "thermometer" -> {
+                path(g, "M10 14.5 V5 Q10 3 12 3 Q14 3 14 5 V14.5");
+                circle(g, 12, 17.5, 3.2);
+                line(g, 12, 9, 12, 15);
+            }
+            case "drop" -> path(g, "M12 3.5 Q19 11 19 15 Q19 20.5 12 20.5 Q5 20.5 5 15 Q5 11 12 3.5 Z");
+            case "flask" -> {
+                path(g, "M9.5 3.5 V9 L4.5 18.5 Q4 20.5 6 20.5 H18 Q20 20.5 19.5 18.5 L14.5 9 V3.5");
+                line(g, 8, 3.5, 16, 3.5);
+                line(g, 7, 15, 17, 15);
+            }
+            case "play" -> path(g, "M7 4.5 L19 12 L7 19.5 Z");
+            case "ticket" -> {
+                path(g, "M3 7 H21 V10 Q19 10 19 12 Q19 14 21 14 V17 H3 V14 Q5 14 5 12 Q5 10 3 10 Z");
+                line(g, 14, 7.5, 14, 9);
+                line(g, 14, 11.3, 14, 12.7);
+                line(g, 14, 15, 14, 16.5);
+            }
             default -> circle(g, 12, 12, 8);
         }
     }

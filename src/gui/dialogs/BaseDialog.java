@@ -123,9 +123,10 @@ public abstract class BaseDialog extends JDialog {
                 COMMIT_LISTENERS.forEach(Runnable::run);
                 dispose();
             }
-        } catch (IllegalArgumentException | IllegalStateException ex) {
+        } catch (IllegalArgumentException | IllegalStateException
+                 | Appointment.exception.AppointmentException | java.util.NoSuchElementException ex) {
             // Backend validation failures arrive as exceptions; show them inline.
-            showError(ex.getMessage());
+            showError(ex.getMessage() == null ? "Something went wrong." : ex.getMessage());
         }
     }
 

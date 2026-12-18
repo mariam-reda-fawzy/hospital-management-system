@@ -20,6 +20,9 @@ import gui.dialogs.MedicationDialog;
 import gui.dialogs.StockDialog;
 import gui.theme.Palette;
 import gui.theme.Typography;
+import Consultation.Model.Prescription;
+import Consultation.Model.PrescriptionItem;
+import Consultation.Model.PrescriptionStatus;
 import model.exceptions.MedicationNotFoundException;
 import model.pharmacy.Medication;
 import model.pharmacy.StockStatus;
@@ -98,6 +101,7 @@ public class PharmacyScreen extends ScreenPanel {
     private final EmptyState noMeds = new EmptyState("pill", "No medications", "");
 
     private final JPanel alerts = new JPanel();
+    private final JPanel rxList = new gui.components.ScrollablePanel(null);
     private boolean loading;
 
     public PharmacyScreen(Shell shell) {
@@ -166,17 +170,18 @@ public class PharmacyScreen extends ScreenPanel {
         alerts.setLayout(new BoxLayout(alerts, BoxLayout.Y_AXIS));
         alerts.setOpaque(false);
         Card alertCard = new Card("Restock alerts", "Below or at reorder level").body(Scroll.of(alerts));
-        Card rxCard = new Card("Prescriptions", "Pending dispensing").body(new EmptyState("clipboard",
-                "No prescriptions yet", "Doctors' prescriptions will queue here once consultations are connected.", 52));
+        rxList.setLayout(new BoxLayout(rxList, BoxLayout.Y_AXIS));
+        rxList.setOpaque(false);
+        Card rxCard = new Card("Prescriptions", "Waiting to be dispensed").body(Scroll.of(rxList));
         JPanel side = Ui.transparent(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
         c.fill = GridBagConstraints.BOTH;
         c.weightx = 1;
-        c.weighty = 0.6;
+        c.weighty = 0.45;
         c.insets = new Insets(0, 0, 14, 0);
         side.add(alertCard, c);
-        c.weighty = 0.4;
+        c.weighty = 0.55;
         c.insets = new Insets(0, 0, 0, 0);
         side.add(rxCard, c);
         side.setPreferredSize(new Dimension(300, 10));
@@ -217,6 +222,67 @@ public class PharmacyScreen extends ScreenPanel {
         applyFilter();
         refreshStats();
         refreshAlerts();
+        refreshPrescriptions();
+    }
+
+    /** Pending prescriptions from consultations, dispensed through the consultation module's fulfillment service. */
+    private void refreshPrescriptions() {
+        rxList.removeAll();
+        List<Prescription> pending = ctx.allPrescriptions().stream()
+                .filter(p -> p.getStatus() == PrescriptionStatus.PENDING).toList();
+        if (pending.isEmpty()) {
+            EmptyState none = new EmptyState("check", "Nothing to dispense",
+                    "Prescriptions written in consultations appear here.", 52);
+            none.setAlignmentX(Component.LEFT_ALIGNMENT);
+            rxList.add(none);
+        }
+        boolean canDispense = shell.session().role().canDispense();
+        for (Prescription p : pending) {
+            RoundedPanel row = new RoundedPanel(new BorderLayout(8, 6), Palette.CANVAS, 14).padding(10, 12, 10, 10);
+            StringBuilder meds = new StringBuilder();
+            for (PrescriptionItem item : p.getItems()) {
+                int have = ctx.inventory().getQuantity(item.getMedicationId());
+                meds.append(meds.length() == 0 ? "" : ", ").append(item.getMedicationName()).append(" ×").append(item.getQuantity())
+                        .append(have < item.getQuantity() ? " (" + have + " in stock)" : "");
+            }
+            row.add(Ui.vstack(2, Ui.label(ctx.patientName(p.getPatientId()), Typography.BODY_BOLD, Palette.INK),
+                    Ui.label(ctx.doctorName(p.getDoctorId()) + "  ·  " + p.getId(), Typography.SMALL, Palette.MUTED),
+                    Ui.label(Ui.wrap(meds.toString(), 200), Typography.SMALL, Palette.INK)), BorderLayout.CENTER);
+            if (canDispense) {
+                AppButton dispense = new AppButton("Dispense", "pill", AppButton.Variant.PRIMARY).compact();
+                dispense.addActionListener(e -> dispense(p));
+                JPanel holder = Ui.transparent(new FlowLayout(FlowLayout.LEFT, 0, 0));
+                holder.add(dispense);
+                row.add(holder, BorderLayout.SOUTH);
+            }
+            row.setAlignmentX(Component.LEFT_ALIGNMENT);
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+            rxList.add(row);
+            rxList.add(Ui.gap(0, 8));
+        }
+        rxList.revalidate();
+        rxList.repaint();
+    }
+
+    private void dispense(Prescription p) {
+        String who = ctx.patientName(p.getPatientId());
+        try {
+            PrescriptionStatus result = ctx.fulfillment().fulfill(p);
+            switch (result) {
+                case FULFILLED -> toast().success("Dispensed", "Everything on " + p.getId() + " was handed to " + who + ".");
+                case PARTIALLY_FULFILLED -> toast().show("Partly dispensed",
+                        "Not enough stock for every line on " + p.getId() + ". The rest needs restocking.",
+                        gui.components.Toaster.Tone.WARNING);
+                default -> toast().error("Not dispensed", "None of the medication on " + p.getId() + " is in stock.");
+            }
+            ctx.activity().post("Prescription " + Formats.prescriptionLabel(result).toLowerCase(Locale.ROOT),
+                    p.getId() + " · " + who, result == PrescriptionStatus.FULFILLED
+                            ? ActivityFeed.Kind.SUCCESS : ActivityFeed.Kind.WARNING);
+        } catch (java.io.IOException | MedicationNotFoundException | model.exceptions.InsufficientStockException
+                 | RuntimeException ex) {
+            toast().error("Couldn't dispense", ex.getMessage());
+        }
+        refresh();
     }
 
     StockStatus statusOf(Medication m) {

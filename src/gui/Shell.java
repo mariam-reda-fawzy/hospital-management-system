@@ -15,5 +15,8 @@ public interface Shell {
 
     void navigate(NavItem item);
 
+    /** Opens the Consultations screen with this consultation selected. */
+    void openConsultation(String consultationId);
+
     Window window();
 }

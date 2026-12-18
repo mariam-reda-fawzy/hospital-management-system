@@ -1,5 +1,7 @@
 package gui.screens;
 
+import Appointment.model.Appointment;
+import Appointment.model.QueueStatus;
 import gui.NavItem;
 import gui.Shell;
 import gui.components.ActivityList;
@@ -63,6 +65,7 @@ public class DashboardScreen extends ScreenPanel {
     private final DonutChart invoiceChart = new DonutChart();
     private final ActivityList activity = new ActivityList();
     private final JPanel watchlist = new JPanel();
+    private final JPanel schedule = new JPanel();
 
     public DashboardScreen(Shell shell) {
         super(shell);
@@ -82,9 +85,9 @@ public class DashboardScreen extends ScreenPanel {
         watchlist.setOpaque(false);
         Card activityCard = new Card("Recent activity", "Live feed from across the hospital").body(Scroll.of(activity));
         Card watchCard = new Card("Stock watchlist", "At or below reorder level").body(Scroll.of(watchlist));
-        Card scheduleCard = new Card("Today's appointments", "Schedule overview").body(
-                new EmptyState("calendar", "Scheduling is on its way",
-                        "Bookings will appear here once the appointment module is connected.", 56));
+        schedule.setLayout(new BoxLayout(schedule, BoxLayout.Y_AXIS));
+        schedule.setOpaque(false);
+        Card scheduleCard = new Card("Today's appointments", "In order of time").body(Scroll.of(schedule));
 
         Dimension lower = new Dimension(10, 330);
         activityCard.setPreferredSize(lower);
@@ -207,9 +210,16 @@ public class DashboardScreen extends ScreenPanel {
         List<Medication> low = ctx.pharmacy().getLowStockMedications();
         List<Invoice> invoices = ctx.billing().getAllInvoices();
         long open = invoices.stream().filter(i -> i.getStatus() != InvoiceStatus.PAID).count();
-        summary.setText(low.size() + " medication" + (low.size() == 1 ? " needs" : "s need") + " restocking  ·  "
-                + open + " invoice" + (open == 1 ? "" : "s") + " awaiting payment  ·  "
-                + ctx.patients().getPatientCount() + " patients on record");
+        List<Appointment> today = ctx.appointments().getAppointments().stream()
+                .filter(a -> a.getDate().equals(LocalDate.now()))
+                .sorted(java.util.Comparator.comparing(Appointment::getStartTime)).toList();
+        long waiting = ctx.appointments().getQueue().stream()
+                .filter(t -> t.getQueueStatus() == QueueStatus.WAITING).count();
+        summary.setText(today.size() + " appointment" + (today.size() == 1 ? "" : "s") + " today  ·  "
+                + waiting + " waiting in the queue  ·  "
+                + low.size() + " medication" + (low.size() == 1 ? " needs" : "s need") + " restocking  ·  "
+                + open + " unpaid invoice" + (open == 1 ? "" : "s"));
+        refreshSchedule(today);
 
         // Stat cards -------------------------------------------------------
         patientsCard.setValue(String.valueOf(ctx.patients().getPatientCount()));
@@ -247,6 +257,30 @@ public class DashboardScreen extends ScreenPanel {
 
     private int countActive(Department d) {
         return (int) ctx.doctors().searchDoctorsByDepartment(d.getName()).stream().filter(Doctor::isActive).count();
+    }
+
+    private void refreshSchedule(List<Appointment> today) {
+        schedule.removeAll();
+        if (today.isEmpty()) {
+            EmptyState none = new EmptyState("calendar", "No appointments today",
+                    "Bookings for today will show up here.", 52);
+            none.setAlignmentX(Component.LEFT_ALIGNMENT);
+            schedule.add(none);
+        }
+        for (Appointment a : today) {
+            JPanel row = Ui.transparent(new BorderLayout(10, 0));
+            row.setBorder(new EmptyBorder(6, 0, 6, 0));
+            row.add(Ui.label(Formats.time(a.getStartTime()), Typography.BODY_BOLD, Palette.TEAL_DARK), BorderLayout.WEST);
+            row.add(Ui.vstack(0, Ui.label(ctx.patientName(a.getPatientId()), Typography.SMALL_BOLD, Palette.INK),
+                    Ui.label(ctx.doctorName(a.getDoctorId()), Typography.SMALL, Palette.MUTED)), BorderLayout.CENTER);
+            row.add(new gui.components.Chip(Formats.appointmentLabel(a.getStatus()), Formats.appointmentKind(a.getStatus())),
+                    BorderLayout.EAST);
+            row.setAlignmentX(Component.LEFT_ALIGNMENT);
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+            schedule.add(row);
+        }
+        schedule.revalidate();
+        schedule.repaint();
     }
 
     private void refreshWatchlist(List<Medication> low) {
