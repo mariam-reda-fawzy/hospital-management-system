@@ -1,5 +1,6 @@
 package repository;
 
+import managers.FileManager;
 import model.pharmacy.Medication;
 
 import java.util.ArrayList;
@@ -30,5 +31,20 @@ public class MedicationRepository {
 
     public List<Medication> findAll() {
         return new ArrayList<>(medications.values());
+    }
+
+    public void saveToFile() {
+        FileManager.saveData(medications, "data/medications.dat");
+    }
+
+    @SuppressWarnings("unchecked")
+    public void loadFromFile() {
+        Map<String, Medication> saved =
+                (Map<String, Medication>) FileManager.loadData("data/medications.dat");
+
+        if (saved != null) {
+            medications.clear();
+            medications.putAll(saved);
+        }
     }
 }

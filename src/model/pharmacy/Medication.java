@@ -2,7 +2,11 @@ package model.pharmacy;
 
 import util.Validations;
 
-public class Medication {
+import java.io.Serializable;
+
+public class Medication implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     private final String id;
     private String medicineName;
     private String category;

@@ -1,9 +1,12 @@
 package model.billing;
 
+import java.io.Serializable;
 import java.time.LocalDate;
 import util.Validations;
 
-public class Payment {
+public class Payment implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     private final double moneyPaid;
     private final LocalDate date;
     private final PaymentMethod method;

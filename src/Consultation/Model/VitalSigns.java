@@ -1,6 +1,10 @@
 package Consultation.Model;
 
-public class VitalSigns {
+import java.io.Serializable;
+
+public class VitalSigns implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     private String bloodPressure;
     private int heartRate, oxygenPercent;
     private double temperature;
