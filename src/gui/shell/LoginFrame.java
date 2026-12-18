@@ -54,7 +54,6 @@ public class LoginFrame extends JFrame {
     private final JLabel passwordError = fieldError();
     private final JLabel errorLabel = Ui.label(" ", Typography.SMALL_BOLD, Palette.CORAL_DARK);
     private final AppButton signInButton = new AppButton("Sign in", "arrowRight", AppButton.Variant.PRIMARY);
-    private final Timer lockTimer = new Timer(250, e -> updateLock());
     private final BrandPanel brand;
     private Role selectedRole = Role.ADMINISTRATOR;
 
@@ -152,7 +151,6 @@ public class LoginFrame extends JFrame {
         holder.add(column);
         SwingUtilities.invokeLater(() -> {
             usernameField.requestFocusInWindow();
-            updateLock();
         });
         return holder;
     }
@@ -174,10 +172,7 @@ public class LoginFrame extends JFrame {
 
     private void signIn() {
         AuthService auth = ctx.auth();
-        if (auth.isLocked()) {
-            updateLock();
-            return;
-        }
+
         String username = usernameField.getText();
         char[] password = passwordField.getPassword();
         try {
@@ -202,18 +197,14 @@ public class LoginFrame extends JFrame {
                     dispose();
                 }
                 case WRONG_CREDENTIALS -> {
-                    int left = auth.attemptsLeft();
-                    errorLabel.setText("Incorrect username or password. " + left + " attempt"
-                            + (left == 1 ? "" : "s") + " left before a short lock.");
+
+                    errorLabel.setText("Incorrect username or password. ");
                     usernameField.setError(true);
                     passwordField.setError(true);
                     passwordField.setText("");
                     passwordField.requestFocusInWindow();
                 }
-                case LOCKED -> {
-                    passwordField.setText("");
-                    updateLock();
-                }
+
             }
         } finally {
             java.util.Arrays.fill(password, '\0');
@@ -221,32 +212,6 @@ public class LoginFrame extends JFrame {
     }
 
     /** Disables sign-in while the account is locked and shows a countdown. */
-    private void updateLock() {
-        AuthService auth = ctx.auth();
-        boolean locked = auth.isLocked();
-        signInButton.setEnabled(!locked);
-        usernameField.setEnabled(!locked);
-        passwordField.setEnabled(!locked);
-        if (locked) {
-            errorLabel.setText("Too many wrong attempts. Try again in " + auth.secondsLeft() + " s.");
-            if (!lockTimer.isRunning()) {
-                lockTimer.start();
-            }
-        } else {
-            lockTimer.stop();
-            if (errorLabel.getText().startsWith("Too many")) {
-                errorLabel.setText(" ");
-                passwordField.requestFocusInWindow();
-            }
-        }
-    }
-
-    @Override
-    public void dispose() {
-        brand.stop();
-        lockTimer.stop();
-        super.dispose();
-    }
 
     /** Selectable card describing a role. */
     private final class RoleTile extends JPanel {
