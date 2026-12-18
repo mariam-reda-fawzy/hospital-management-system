@@ -18,6 +18,14 @@ public class DoctorManager {
         return new ArrayList<>(doctors);
     }
 
+    public void setDoctors(ArrayList<Doctor> doctors) {
+        if (doctors == null) {
+            throw new IllegalArgumentException("Doctor list can't be null.");
+        }
+
+        this.doctors = new ArrayList<>(doctors);
+    }
+
     // Add doctor
     public void addDoctor(Doctor d) {
         if (d == null) {

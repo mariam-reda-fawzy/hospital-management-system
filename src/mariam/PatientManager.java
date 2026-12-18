@@ -14,12 +14,13 @@ public class PatientManager {
         return new ArrayList<>(patients);
     }
 
-//    public void setPatients(ArrayList<Patient> patients) {
-//        if (patients == null) {
-//            throw new IllegalArgumentException("Patient list can't be null.");
-//        }
-//        this.patients = new ArrayList<>(patients);
-//    }
+    public void setPatients(ArrayList<Patient> patients) {
+        if (patients == null) {
+            throw new IllegalArgumentException("Patient list can't be null.");
+        }
+
+        this.patients = new ArrayList<>(patients);
+    }
 
     public int getPatientCount ()
     {

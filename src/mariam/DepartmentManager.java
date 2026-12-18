@@ -14,6 +14,14 @@ public class DepartmentManager {
         return new ArrayList<>(departments);
     }
 
+    public void setDepartments(ArrayList<Department> departments) {
+        if (departments == null) {
+            throw new IllegalArgumentException("Department list can't be null.");
+        }
+
+        this.departments = new ArrayList<>(departments);
+    }
+
     public void addDepartment(Department d) {
 
         if (d == null) {

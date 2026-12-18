@@ -1,11 +1,14 @@
 package mariam;
 
+import java.io.Serializable;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 
-public class Doctor {
+public class Doctor implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     private String id;
     private String name;
     private String phoneNumber;
@@ -194,4 +197,7 @@ public class Doctor {
                 "\nConsultation fee: " + consultationFee +
                 "\nActive: " + active;
     }
+
+    // View schedules and medical history, examine patients, record diagnoses and notes,
+    //request tests, prescribe medication, and complete consultations.
 }
