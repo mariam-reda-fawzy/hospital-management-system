@@ -218,6 +218,18 @@ public final class AppContext {
         return idGenerator.nextId(prefix);
     }
 
+    /**
+     * Removes a patient from the directory.
+     *
+     * @throws IllegalStateException if the patient still has an unpaid or partially paid invoice
+     */
+    public void removePatient(Patient p) {
+        if (p != null && !billing.getOutstandingInvoices(p.getId()).isEmpty()) {
+            throw new IllegalStateException(p.getName() + " still has unpaid invoices and can't be removed.");
+        }
+        patients.removePatient(p);
+    }
+
     // ------------------------------------------------------- lookups (any ID format)
 
     public Patient findPatient(String id) {

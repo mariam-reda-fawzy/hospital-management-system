@@ -78,4 +78,14 @@ public class BillingService {
 
         return invoiceRepository.findAll();
     }
+
+    /** The patient's unpaid and partially paid invoices that still have money owed on them. */
+    public List<Invoice> getOutstandingInvoices(String patientId) {
+
+        return invoiceRepository.findAll().stream()
+                .filter(i -> i.getPatientId().equalsIgnoreCase(patientId))
+                .filter(i -> i.getStatus() != InvoiceStatus.PAID)
+                .filter(i -> i.getRemaining() > 0.0001)
+                .toList();
+    }
 }

@@ -75,16 +75,16 @@ final class DemoData {
                 11, 19, 30, 300, SATURDAY, MONDAY, THURSDAY);
         ctx.doctors().deactivateDoctor(hany.getId());
 
-        Patient mona = patient(ctx, "Mona Hassan", "01012345601", "12 Fouad St, Alexandria", 1991, 4, 12, "Hassan Ali", "01122334401");
-        Patient omarAli = patient(ctx, "Omar Ali", "01012345602", "5 Sporting Rd, Alexandria", 2004, 9, 3, "Ali Fathy", "01122334402");
-        Patient nour = patient(ctx, "Nour Samir", "01012345603", "40 Smouha St, Alexandria", 1979, 1, 25, "Samir Nabil", "01122334403");
-        Patient youssef = patient(ctx, "Youssef Adel", "01012345604", "8 Miami Ave, Alexandria", 2017, 6, 14, "Adel Youssef", "01122334404");
-        Patient salma = patient(ctx, "Salma Nabil", "01012345605", "21 Roushdy St, Alexandria", 1963, 11, 2, "Nabil Kamal", "01122334405");
-        patient(ctx, "Karim Mostafa", "01012345606", "3 Gleem Sq, Alexandria", 1996, 3, 30, "Mostafa Karim", "01122334406");
-        patient(ctx, "Laila Mahmoud", "01012345607", "17 Stanley Bridge, Alexandria", 1974, 8, 19, "Mahmoud Saad", "01122334407");
-        patient(ctx, "Hana Ibrahim", "01012345608", "9 Kafr Abdou St, Alexandria", 1988, 12, 8, "Ibrahim Zaki", "01122334408");
-        patient(ctx, "Mostafa Gamal", "01012345609", "60 Abu Qir St, Alexandria", 2000, 5, 21, "Gamal Hosny", "01122334409");
-        patient(ctx, "Farida Sherif", "01012345610", "2 Saba Pasha St, Alexandria", 1958, 2, 11, "Sherif Adly", "01122334410");
+        Patient mona = patient(ctx, "Mona Hassan", "01012345601", "12 Fouad St Alexandria", 1991, 4, 12, "Hassan Ali", "01122334401");
+        Patient omarAli = patient(ctx, "Omar Ali", "01012345602", "5 Sporting Rd Alexandria", 2004, 9, 3, "Ali Fathy", "01122334402");
+        Patient nour = patient(ctx, "Nour Samir", "01012345603", "40 Smouha St Alexandria", 1979, 1, 25, "Samir Nabil", "01122334403");
+        Patient youssef = patient(ctx, "Youssef Adel", "01012345604", "8 Miami Ave Alexandria", 2017, 6, 14, "Adel Youssef", "01122334404");
+        Patient salma = patient(ctx, "Salma Nabil", "01012345605", "21 Roushdy St Alexandria", 1963, 11, 2, "Nabil Kamal", "01122334405");
+        patient(ctx, "Karim Mostafa", "01012345606", "3 Gleem Sq Alexandria", 1996, 3, 30, "Mostafa Karim", "01122334406");
+        patient(ctx, "Laila Mahmoud", "01012345607", "17 Stanley Bridge Alexandria", 1974, 8, 19, "Mahmoud Saad", "01122334407");
+        patient(ctx, "Hana Ibrahim", "01012345608", "9 Kafr Abdou St Alexandria", 1988, 12, 8, "Ibrahim Zaki", "01122334408");
+        patient(ctx, "Mostafa Gamal", "01012345609", "60 Abu Qir St Alexandria", 2000, 5, 21, "Gamal Hosny", "01122334409");
+        patient(ctx, "Farida Sherif", "01012345610", "2 Saba Pasha St Alexandria", 1958, 2, 11, "Sherif Adly", "01122334410");
 
         String paracetamol = med(ctx, "Paracetamol 500mg", "Analgesic", 30, 8, 120);
         med(ctx, "Amoxicillin 250mg", "Antibiotic", 25, 24, 50);

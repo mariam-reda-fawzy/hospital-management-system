@@ -218,11 +218,19 @@ public class PatientsScreen extends ScreenPanel {
     }
 
     private void remove(Patient p) {
+        List<Invoice> unpaid = ctx.billing().getOutstandingInvoices(p.getId());
+        if (!unpaid.isEmpty()) {
+            double owed = unpaid.stream().mapToDouble(Invoice::getRemaining).sum();
+            toast().error("Can't remove patient", p.getName() + " still owes " + Formats.money(owed) + " on "
+                    + (unpaid.size() == 1 ? "invoice " + unpaid.get(0).getId() : unpaid.size() + " invoices")
+                    + ". Settle it in Billing first.");
+            return;
+        }
         boolean ok = ConfirmDialog.ask(owner(), "Remove " + p.getName() + "?",
                 "This removes " + p.getName() + " (" + p.getId() + ") from the patient directory.",
                 "Remove patient", true);
         if (ok) {
-            ctx.patients().removePatient(p);
+            ctx.removePatient(p);
             ctx.activity().post("Patient removed", p.getName() + " · " + p.getId(), ActivityFeed.Kind.INFO);
             toast().info("Patient removed", p.getName() + " is no longer in the directory.");
             applyFilter();

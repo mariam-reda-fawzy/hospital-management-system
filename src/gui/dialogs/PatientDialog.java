@@ -27,7 +27,7 @@ public class PatientDialog extends BaseDialog {
 
     private final TextInput name = new TextInput("Full name", "user");
     private final TextInput phone = new TextInput("01XXXXXXXXX", "phone");
-    private final TextInput address = new TextInput("Street, city", "home");
+    private final TextInput address = new TextInput("12 Fouad St Alexandria", "home");
     private final JSpinner dob;
     private final TextInput emergencyName = new TextInput("Contact name");
     private final TextInput emergencyPhone = new TextInput("01XXXXXXXXX", "phone");
@@ -60,7 +60,7 @@ public class PatientDialog extends BaseDialog {
                 .section("Emergency contact")
                 .field("Contact name", emergencyName)
                 .field("Contact phone", emergencyPhone)
-                .full(Ui.label(Ui.wrap("Names use letters and spaces. Phones are 11-digit mobile numbers "
+                .full(Ui.label(Ui.wrap("Names use letters and spaces. Addresses use letters, numbers and spaces. Phones are 11-digit mobile numbers "
                         + "starting with 010, 011, 012 or 015.", 430), Typography.SMALL, Palette.MUTED));
         body.add(form, BorderLayout.CENTER);
     }
@@ -77,7 +77,8 @@ public class PatientDialog extends BaseDialog {
         List<String> problems = new ArrayList<>();
         require(Validations.isValidName(n), name, "Full name should contain letters and spaces only.", problems);
         require(Validations.isValidPhone(ph), phone, "Phone must be an 11-digit mobile number (e.g. 01012345678).", problems);
-        require(!ad.isEmpty(), address, "Address is required.", problems);
+        require(Validations.isValidAddress(ad), address, ad.isEmpty() ? "Address is required."
+                : "Address should contain letters, numbers and spaces only.", problems);
         if (!Validations.isValidDateOfBirth(birth)) {
             problems.add("Date of birth can't be in the future.");
         }
