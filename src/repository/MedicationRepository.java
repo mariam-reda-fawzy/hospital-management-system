@@ -37,14 +37,19 @@ public class MedicationRepository {
         FileManager.saveData(medications, "data/medications.dat");
     }
 
-    @SuppressWarnings("unchecked")
+    /** Accepts both file formats: a map keyed by ID (current) or a plain list (older files). */
     public void loadFromFile() {
-        Map<String, Medication> saved =
-                (Map<String, Medication>) FileManager.loadData("data/medications.dat");
+        Object saved = FileManager.loadData("data/medications.dat");
+        java.util.Collection<?> values = saved instanceof Map<?, ?> map ? map.values()
+                : saved instanceof java.util.Collection<?> list ? list : null;
 
-        if (saved != null) {
+        if (values != null) {
             medications.clear();
-            medications.putAll(saved);
+            for (Object value : values) {
+                if (value instanceof Medication medication) {
+                    medications.put(medication.getId(), medication);
+                }
+            }
         }
     }
 }

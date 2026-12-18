@@ -1,6 +1,11 @@
 package gui;
 
+import gui.dialogs.BaseDialog;
 import managers.DepartmentManager;
+import managers.HospitalDataPersistence;
+import model.billing.Invoice;
+import model.pharmacy.Medication;
+import java.io.File;
 import managers.DoctorManager;
 import managers.PatientManager;
 import model.pharmacy.Inventory;
@@ -33,8 +38,54 @@ public final class AppContext {
 
     private final ActivityFeed activity = new ActivityFeed();
 
+    private boolean autosave;
+
     public AppContext() {
         inventory.addObserver(new InventoryActivityBridge(medications, activity));
+    }
+
+    // ------------------------------------------------------------ persistence
+
+    /**
+     * Loads everything saved in the data folder through the backend's own save/load code.
+     *
+     * @return true if saved data was found, false on a first run
+     */
+    public boolean load() {
+        boolean found = HospitalDataPersistence.hasSavedData()
+                || new File("data/medications.dat").exists()
+                || new File("data/invoices.dat").exists();
+        HospitalDataPersistence.loadAllData();
+        medications.loadFromFile();
+        invoices.loadFromFile();
+        inventory.loadFromFile();
+        // New medications and invoices must continue after the saved IDs, not restart at 0001.
+        idGenerator.continueAfter("MED", medications.findAll().stream().map(Medication::getId).toList());
+        idGenerator.continueAfter("INV", invoices.findAll().stream().map(Invoice::getId).toList());
+        return found;
+    }
+
+    /** Writes every record to the data folder. */
+    public void save() {
+        HospitalDataPersistence.saveAllData();
+        medications.saveToFile();
+        invoices.saveToFile();
+        inventory.saveToFile();
+    }
+
+    /**
+     * Saves after every change: every confirmed form, every activity entry (removals,
+     * activations...), every stock movement, and once more when the app exits.
+     */
+    public void enableAutosave() {
+        if (autosave) {
+            return;
+        }
+        autosave = true;
+        BaseDialog.addCommitListener(this::save);
+        activity.addListener(entry -> save());
+        inventory.addObserver(event -> save());
+        Runtime.getRuntime().addShutdownHook(new Thread(this::save, "save-on-exit"));
     }
 
     public PatientManager patients() {

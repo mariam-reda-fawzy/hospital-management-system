@@ -109,10 +109,18 @@ public abstract class BaseDialog extends JDialog {
     /** Validates and performs the action. Return true to close the dialog. */
     protected abstract boolean onSubmit();
 
+    /** Listeners told after any dialog successfully applies its change (used for autosave). */
+    private static final java.util.List<Runnable> COMMIT_LISTENERS = new java.util.ArrayList<>();
+
+    public static void addCommitListener(Runnable listener) {
+        COMMIT_LISTENERS.add(listener);
+    }
+
     private void submit() {
         try {
             if (onSubmit()) {
                 confirmed = true;
+                COMMIT_LISTENERS.forEach(Runnable::run);
                 dispose();
             }
         } catch (IllegalArgumentException | IllegalStateException ex) {

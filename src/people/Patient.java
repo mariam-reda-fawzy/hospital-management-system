@@ -40,6 +40,13 @@ public class Patient implements Serializable {
         return String.format("P%04d", nextId++);
     }
 
+    /** After loading saved patients, continue numbering after the highest saved ID (no duplicate IDs). */
+    public static void continueNumberingAfter(java.util.Collection<Patient> existing) {
+        for (Patient p : existing) {
+            nextId = Math.max(nextId, IdNumbers.suffix(p.getId()) + 1);
+        }
+    }
+
     public String getName() {
         return name;
     }

@@ -31,6 +31,7 @@ public class DepartmentManager {
         }
 
         this.departments = new ArrayList<>(departments);
+        Department.continueNumberingAfter(this.departments);
     }
 
     public void addDepartment(Department d) {

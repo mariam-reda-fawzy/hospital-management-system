@@ -15,7 +15,13 @@ public final class App {
         SwingUtilities.invokeLater(() -> {
             Theme.install();
             AppContext context = new AppContext();
-            DemoData.seed(context);
+            if (!context.load()) {
+                // First run (no data folder yet): start with sample records and save them.
+                // Delete the data folder to start over from these samples.
+                DemoData.seed(context);
+                context.save();
+            }
+            context.enableAutosave();
             new LoginFrame(context).setVisible(true);
         });
     }
