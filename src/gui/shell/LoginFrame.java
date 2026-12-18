@@ -1,0 +1,352 @@
+package gui.shell;
+
+import gui.AppContext;
+import gui.Role;
+import gui.Session;
+import gui.components.AppButton;
+import gui.components.BrandMark;
+import gui.components.IconBadge;
+import gui.components.TextInput;
+import gui.components.Ui;
+import gui.theme.Palette;
+import gui.theme.Typography;
+import people.Validations;
+
+import javax.swing.BoxLayout;
+import javax.swing.JComponent;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.Timer;
+import javax.swing.border.EmptyBorder;
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.RenderingHints;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Path2D;
+import java.awt.geom.RoundRectangle2D;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Sign-in screen: the user's name plus the role they work as (drives navigation). */
+public class LoginFrame extends JFrame {
+
+    private final AppContext ctx;
+    private final List<RoleTile> tiles = new ArrayList<>();
+    private final TextInput nameField = new TextInput("e.g. Sara Mahmoud", "user");
+    private final JLabel errorLabel = Ui.label(" ", Typography.SMALL_BOLD, Palette.CORAL_DARK);
+    private final BrandPanel brand;
+    private Role selectedRole = Role.ADMINISTRATOR;
+
+    public LoginFrame(AppContext ctx) {
+        super("Mediora · Sign in");
+        this.ctx = ctx;
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setSize(1120, 720);
+        setMinimumSize(new Dimension(980, 680));
+        setLocationRelativeTo(null);
+        setIconImage(BrandMark.image(64));
+
+        brand = new BrandPanel();
+        brand.setPreferredSize(new Dimension(470, 10));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(Palette.WHITE);
+        root.add(brand, BorderLayout.WEST);
+        root.add(buildForm(), BorderLayout.CENTER);
+        setContentPane(root);
+    }
+
+    private JComponent buildForm() {
+        JPanel column = new JPanel();
+        column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
+        column.setOpaque(false);
+        column.setPreferredSize(new Dimension(430, 620));
+
+        JLabel title = Ui.label("Welcome back", Typography.font(Font.BOLD, 26), Palette.INK);
+        JLabel sub = Ui.label("Sign in and pick the role you're working as today.", Typography.BODY, Palette.MUTED);
+        JLabel nameLabel = Ui.label("YOUR NAME", Typography.TINY, Palette.MUTED);
+        nameLabel.setLabelFor(nameField);
+        nameField.getAccessibleContext().setAccessibleName("Your name");
+        nameField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        nameField.addActionListener(e -> signIn());
+        JLabel roleLabel = Ui.label("ROLE", Typography.TINY, Palette.MUTED);
+
+        JPanel roles = Ui.transparent(new GridLayout(0, 1, 0, 8));
+        for (Role role : Role.values()) {
+            RoleTile tile = new RoleTile(role);
+            tiles.add(tile);
+            roles.add(tile);
+        }
+        tiles.get(0).setSelected(true);
+
+        AppButton signIn = new AppButton("Enter workspace", "arrowRight", AppButton.Variant.PRIMARY);
+        signIn.setHorizontalTextPosition(AppButton.LEFT);
+        signIn.addActionListener(e -> signIn());
+        JPanel buttonRow = Ui.transparent(new BorderLayout());
+        buttonRow.add(signIn, BorderLayout.CENTER);
+        buttonRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+
+        JLabel foot = Ui.label("Your role decides which modules appear in the workspace.", Typography.SMALL, Palette.MUTED);
+
+        for (JComponent c : new JComponent[]{title, sub, nameLabel, nameField, roleLabel, roles, errorLabel, buttonRow, foot}) {
+            c.setAlignmentX(Component.LEFT_ALIGNMENT);
+        }
+        column.add(title);
+        column.add(Ui.gap(0, 4));
+        column.add(sub);
+        column.add(Ui.gap(0, 26));
+        column.add(nameLabel);
+        column.add(Ui.gap(0, 6));
+        column.add(nameField);
+        column.add(Ui.gap(0, 20));
+        column.add(roleLabel);
+        column.add(Ui.gap(0, 6));
+        column.add(roles);
+        column.add(Ui.gap(0, 8));
+        column.add(errorLabel);
+        column.add(Ui.gap(0, 8));
+        column.add(buttonRow);
+        column.add(Ui.gap(0, 12));
+        column.add(foot);
+
+        JPanel holder = new JPanel(new GridBagLayout());
+        holder.setBackground(Palette.WHITE);
+        holder.add(column);
+        return holder;
+    }
+
+    private void select(Role role) {
+        selectedRole = role;
+        tiles.forEach(t -> t.setSelected(t.role == role));
+    }
+
+    private void signIn() {
+        String name = nameField.getText().trim();
+        if (name.isEmpty()) {
+            nameField.setError(true);
+            errorLabel.setText("Please tell us who is signing in.");
+            nameField.requestFocusInWindow();
+            return;
+        }
+        if (!Validations.isValidName(name)) {
+            nameField.setError(true);
+            errorLabel.setText("Names can contain letters and spaces only.");
+            return;
+        }
+        MainFrame frame = new MainFrame(ctx, new Session(name, selectedRole));
+        frame.setVisible(true);
+        dispose();
+    }
+
+    @Override
+    public void dispose() {
+        brand.stop();
+        super.dispose();
+    }
+
+    /** Selectable card describing a role. */
+    private final class RoleTile extends JPanel {
+        private final Role role;
+        private boolean selected;
+        private boolean hover;
+
+        RoleTile(Role role) {
+            super(new BorderLayout(12, 0));
+            this.role = role;
+            setOpaque(false);
+            setBorder(new EmptyBorder(9, 12, 9, 16));
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setFocusable(true);
+            getAccessibleContext().setAccessibleName(role.label() + " role");
+            add(new IconBadge(role.icon(), 36, Palette.ICE_SOFT, Palette.TEAL, false), BorderLayout.WEST);
+            add(Ui.vstack(0, Ui.label(role.label(), Typography.BODY_BOLD, Palette.INK),
+                    Ui.label(role.description(), Typography.SMALL, Palette.MUTED)), BorderLayout.CENTER);
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    select(role);
+                    requestFocusInWindow();
+                }
+
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    hover = true;
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    hover = false;
+                    repaint();
+                }
+            });
+            addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if (e.getKeyCode() == KeyEvent.VK_SPACE || e.getKeyCode() == KeyEvent.VK_ENTER) {
+                        select(role);
+                    }
+                }
+            });
+            addFocusListener(new java.awt.event.FocusAdapter() {
+                @Override
+                public void focusGained(java.awt.event.FocusEvent e) {
+                    repaint();
+                }
+
+                @Override
+                public void focusLost(java.awt.event.FocusEvent e) {
+                    repaint();
+                }
+            });
+        }
+
+        void setSelected(boolean selected) {
+            this.selected = selected;
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            RoundRectangle2D.Float shape = new RoundRectangle2D.Float(1, 1, getWidth() - 3, getHeight() - 3, 16, 16);
+            g2.setColor(selected ? Palette.ICE_SOFT : hover ? Palette.CANVAS : Palette.WHITE);
+            g2.fill(shape);
+            g2.setStroke(new BasicStroke(selected || isFocusOwner() ? 1.6f : 1f));
+            g2.setColor(selected || isFocusOwner() ? Palette.TEAL : Palette.LINE);
+            g2.draw(shape);
+            // radio indicator
+            int r = 18;
+            float x = getWidth() - r - 16;
+            float y = (getHeight() - r) / 2f;
+            g2.setStroke(new BasicStroke(1.6f));
+            g2.setColor(selected ? Palette.TEAL : Palette.LINE);
+            g2.draw(new Ellipse2D.Float(x, y, r, r));
+            if (selected) {
+                g2.fill(new Ellipse2D.Float(x + 5, y + 5, r - 10, r - 10));
+            }
+            g2.dispose();
+        }
+    }
+
+    /** Left brand panel with an animated heartbeat line. */
+    private final class BrandPanel extends JPanel {
+        private final Timer timer;
+        private float offset;
+
+        BrandPanel() {
+            super(new BorderLayout());
+            setBorder(new EmptyBorder(44, 44, 44, 44));
+            JPanel top = Ui.hstack(12, new BrandMark(44),
+                    Ui.vstack(0, Ui.label("Mediora", Typography.font(Font.BOLD, 22), Palette.WHITE),
+                            Ui.label("Smart hospital suite", Typography.SMALL, Palette.ICE)));
+            JPanel topHolder = Ui.transparent(new BorderLayout());
+            topHolder.add(top, BorderLayout.WEST);
+
+            JLabel headline = Ui.label("<html>Care,<br>connected.</html>", Typography.font(Font.BOLD, 40), Palette.WHITE);
+            JLabel copy = Ui.label(Ui.wrap("One calm workspace for patients, doctors, pharmacy and billing.", 330),
+                    Typography.BODY, Palette.alpha(Palette.WHITE, 220));
+            JLabel stats = Ui.label(ctx.patients().getPatientCount() + " patients  ·  "
+                    + ctx.doctors().getDoctorCount() + " doctors  ·  "
+                    + ctx.medications().findAll().size() + " medications on record", Typography.SMALL_BOLD, Palette.ICE);
+
+            add(topHolder, BorderLayout.NORTH);
+            add(Ui.vstack(12, headline, copy, stats), BorderLayout.SOUTH);
+
+            timer = new Timer(30, e -> {
+                offset += 3.5f;
+                repaint();
+            });
+            timer.start();
+        }
+
+        void stop() {
+            timer.stop();
+        }
+
+        private double ecg(double p) {
+            if (p > 96 && p < 112) {
+                return -10 * Math.sin((p - 96) / 16 * Math.PI);
+            }
+            if (p >= 124 && p < 130) {
+                return (p - 124) * 1.5;
+            }
+            if (p >= 130 && p < 138) {
+                return 9 - (p - 130) * 7;
+            }
+            if (p >= 138 && p < 146) {
+                return -47 + (p - 138) * 8.5;
+            }
+            if (p >= 146 && p < 152) {
+                return 21 - (p - 146) * 3.5;
+            }
+            if (p > 172 && p < 204) {
+                return -13 * Math.sin((p - 172) / 32 * Math.PI);
+            }
+            return 0;
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int w = getWidth();
+            int h = getHeight();
+            g2.setPaint(new GradientPaint(0, 0, Palette.TEAL, w, h, Palette.TEAL_DEEP));
+            g2.fillRect(0, 0, w, h);
+
+            g2.setColor(Palette.alpha(Palette.CORAL, 170));
+            g2.fill(new Ellipse2D.Float(w - 170, -60, 260, 260));
+            g2.setColor(Palette.alpha(Palette.BLUSH, 60));
+            g2.fill(new Ellipse2D.Float(-120, h - 300, 360, 360));
+            g2.setColor(Palette.alpha(Palette.ICE, 70));
+            g2.setStroke(new BasicStroke(2f));
+            g2.draw(new Ellipse2D.Float(w - 250, h * 0.28f, 190, 190));
+
+            float base = h * 0.46f;
+            float head = w * 0.7f;
+            double period = 240;
+            Path2D.Float trail = new Path2D.Float();
+            Path2D.Float rest = new Path2D.Float();
+            for (int x = 0; x <= w; x += 2) {
+                double phase = ((x + offset) % period + period) % period;
+                float y = (float) (base + ecg(phase));
+                Path2D.Float p = x <= head ? trail : rest;
+                if (p.getCurrentPoint() == null) {
+                    p.moveTo(x, y);
+                } else {
+                    p.lineTo(x, y);
+                }
+                if (x <= head && x + 2 > head) {
+                    rest.moveTo(x, y);
+                }
+            }
+            g2.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.setPaint(new GradientPaint(0, 0, Palette.alpha(Palette.WHITE, 0), head, 0, Palette.alpha(Palette.WHITE, 235)));
+            g2.draw(trail);
+            g2.setColor(Palette.alpha(Palette.WHITE, 40));
+            g2.draw(rest);
+            double headPhase = ((head + offset) % period + period) % period;
+            float hy = (float) (base + ecg(headPhase));
+            g2.setColor(Palette.alpha(Palette.WHITE, 70));
+            g2.fill(new Ellipse2D.Float(head - 10, hy - 10, 20, 20));
+            g2.setColor(Palette.WHITE);
+            g2.fill(new Ellipse2D.Float(head - 4, hy - 4, 8, 8));
+            g2.dispose();
+        }
+    }
+}
