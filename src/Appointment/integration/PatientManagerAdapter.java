@@ -1,6 +1,6 @@
 package Appointment.integration;
 
-import mariam.PatientManager;
+import managers.*;
 
 public class PatientManagerAdapter implements PatientValidator {
     private final PatientManager patientManager;

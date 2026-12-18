@@ -1,6 +1,7 @@
 
 package repository;
 
+import managers.FileManager;
 import model.billing.Invoice;
 
 import java.util.HashMap;
@@ -30,5 +31,20 @@ public class InvoiceRepository {
 
     public List<Invoice> findAll() {
         return List.copyOf(invoices.values());
+    }
+
+    public void saveToFile() {
+        FileManager.saveData(invoices, "data/invoices.dat");
+    }
+
+    @SuppressWarnings("unchecked")
+    public void loadFromFile() {
+        Map<String, Invoice> saved =
+                (Map<String, Invoice>) FileManager.loadData("data/invoices.dat");
+
+        if (saved != null) {
+            invoices.clear();
+            invoices.putAll(saved);
+        }
     }
 }

@@ -1,8 +1,8 @@
 package Appointment.integration;
 
 import Appointment.model.Schedule;
-import mariam.Doctor;
-import mariam.DoctorManager;
+import people.*;
+import managers.*;
 import java.time.DayOfWeek;
 
 public class DoctorManagerAdapter implements DoctorScheduleProvider {

@@ -2,6 +2,9 @@ package model.pharmacy;
 
 import model.exceptions.InsufficientStockException;
 
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.Serializable;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -15,9 +18,13 @@ import java.util.List;
 
 import util.Validations;
 
-public class Inventory {
+public class Inventory implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+
     private final Map<String, Integer> stock;
-    private final List<InventoryObserver> observers = new ArrayList<>();
+    private transient List<InventoryObserver> observers = new ArrayList<>();
+
 
     public Inventory(Map<String, Integer> stock) {
         if (stock == null) {
@@ -75,6 +82,13 @@ public class Inventory {
         for (InventoryObserver observer : observers) {
             observer.update(event);
         }
+    }
+
+    private void readObject(ObjectInputStream in)
+            throws IOException, ClassNotFoundException {
+
+        in.defaultReadObject();
+        observers = new ArrayList<>();
     }
 
 }

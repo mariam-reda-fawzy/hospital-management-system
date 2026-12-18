@@ -5,8 +5,17 @@ import java.io.*;
 public class FileManager {
 
     public static void saveData(Object data, String fileName) {
+
+        File file = new File(fileName);
+
+        File parent = file.getParentFile();
+
+        if (parent != null && !parent.exists()) {
+            parent.mkdirs();
+        }
+
         try (ObjectOutputStream output =
-                     new ObjectOutputStream(new FileOutputStream(fileName))) {
+                     new ObjectOutputStream(new FileOutputStream(file))) {
 
             output.writeObject(data);
             System.out.println(fileName + " saved successfully.");
