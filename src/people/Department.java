@@ -1,5 +1,5 @@
 
-package mariam;
+package people;
 
 import java.io.Serializable;
 

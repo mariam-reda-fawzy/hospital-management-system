@@ -1,5 +1,8 @@
 
-package mariam;
+package managers;
+
+import people.Department;
+import people.Doctor;
 
 import java.util.ArrayList;
 import java.time.LocalTime;

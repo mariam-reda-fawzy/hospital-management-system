@@ -1,5 +1,8 @@
 
-package mariam;
+package managers;
+
+import people.Department;
+import people.Validations;
 
 import java.util.ArrayList;
 

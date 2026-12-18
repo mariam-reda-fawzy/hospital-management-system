@@ -1,4 +1,4 @@
-package mariam;
+package people;
 
 import java.io.Serializable;
 import java.time.DayOfWeek;

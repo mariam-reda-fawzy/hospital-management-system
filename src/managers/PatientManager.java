@@ -1,4 +1,6 @@
-package mariam;
+package managers;
+
+import people.Patient;
 
 import java.time.LocalDate;
 import java.util.ArrayList;

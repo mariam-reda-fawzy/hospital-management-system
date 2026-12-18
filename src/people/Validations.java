@@ -1,4 +1,4 @@
-package mariam;
+package people;
 
 import java.time.LocalDate;
 

@@ -1,4 +1,4 @@
-package mariam;
+package managers;
 
 import java.io.*;
 
