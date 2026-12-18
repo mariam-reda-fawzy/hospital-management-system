@@ -1,5 +1,8 @@
 package gui.screens;
 
+import Appointment.model.Appointment;
+import Consultation.Model.Consultation;
+
 import gui.ActivityFeed;
 import gui.Shell;
 import gui.components.AppButton;
@@ -309,14 +312,77 @@ public class PatientsScreen extends ScreenPanel {
         return row;
     }
 
+    /** Consultations from the patient's medical record: diagnosis, doctor and date. */
+    private JComponent historyTab(Patient p) {
+        List<Consultation> history;
+        try {
+            history = ctx.consultations().getPatientHistory(p.getId()).stream()
+                    .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt())).toList();
+        } catch (java.io.IOException e) {
+            return new EmptyState("alert", "Couldn't read the record", e.getMessage(), 48);
+        }
+        if (history.isEmpty()) {
+            return new EmptyState("clipboard", "No medical history", "Consultations will be recorded here.", 48);
+        }
+        boolean canOpen = shell.session().role().canAccess(gui.NavItem.CONSULTATIONS);
+        JPanel list = new JPanel();
+        list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
+        list.setOpaque(false);
+        for (Consultation c : history) {
+            RoundedPanel row = new RoundedPanel(new BorderLayout(8, 0), Palette.CANVAS, 12).padding(8, 10, 8, 6);
+            row.add(Ui.vstack(0, Ui.label(c.getDiagnosis().isBlank() ? "In progress · " + c.getSymptoms() : c.getDiagnosis(),
+                            Typography.SMALL_BOLD, Palette.INK),
+                    Ui.label(Formats.date(c.getCreatedAt().toLocalDate()) + " · " + ctx.doctorName(c.getDoctorId()),
+                            Typography.SMALL, Palette.MUTED)), BorderLayout.CENTER);
+            if (canOpen) {
+                AppButton open = new AppButton("Open", AppButton.Variant.GHOST).compact();
+                open.addActionListener(e -> shell.openConsultation(c.getId()));
+                row.add(open, BorderLayout.EAST);
+            }
+            row.setAlignmentX(Component.LEFT_ALIGNMENT);
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+            list.add(row);
+            list.add(Ui.gap(0, 6));
+        }
+        return Scroll.of(list);
+    }
+
+    /** The patient's appointments, upcoming first. */
+    private JComponent visitsTab(Patient p) {
+        String id = gui.integration.IdBridge.toAppointmentPatient(p.getId());
+        java.time.LocalDate today = java.time.LocalDate.now();
+        List<Appointment> visits = ctx.appointments().getAppointments().stream()
+                .filter(a -> a.getPatientId().equals(id))
+                .sorted(java.util.Comparator.comparing((Appointment a) -> a.getDate().isBefore(today))
+                        .thenComparing(Appointment::getDate)
+                        .thenComparing(Appointment::getStartTime))
+                .toList();
+        if (visits.isEmpty()) {
+            return new EmptyState("calendar", "No visits", "Book an appointment on the Appointments screen.", 48);
+        }
+        JPanel list = new JPanel();
+        list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
+        list.setOpaque(false);
+        for (Appointment a : visits) {
+            RoundedPanel row = new RoundedPanel(new BorderLayout(8, 0), Palette.CANVAS, 12).padding(8, 10, 8, 10);
+            row.add(Ui.vstack(0, Ui.label(Formats.relativeDay(a.getDate()) + ", " + Formats.time(a.getStartTime()),
+                            Typography.SMALL_BOLD, Palette.INK),
+                    Ui.label(ctx.doctorName(a.getDoctorId()), Typography.SMALL, Palette.MUTED)), BorderLayout.CENTER);
+            row.add(new Chip(Formats.appointmentLabel(a.getStatus()), Formats.appointmentKind(a.getStatus())), BorderLayout.EAST);
+            row.setAlignmentX(Component.LEFT_ALIGNMENT);
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+            list.add(row);
+            list.add(Ui.gap(0, 6));
+        }
+        return Scroll.of(list);
+    }
+
     private JComponent tabContent(Patient p, ProfileTab tab) {
         if (tab == ProfileTab.HISTORY) {
-            return new EmptyState("clipboard", "Medical history",
-                    "Diagnoses and prescriptions will appear once consultations are connected.", 48);
+            return historyTab(p);
         }
         if (tab == ProfileTab.APPOINTMENTS) {
-            return new EmptyState("calendar", "Visits & appointments",
-                    "Upcoming and past visits will appear once scheduling is connected.", 48);
+            return visitsTab(p);
         }
         List<Invoice> invoices = ctx.billing().getAllInvoices().stream()
                 .filter(i -> i.getPatientId().equals(p.getId())).toList();

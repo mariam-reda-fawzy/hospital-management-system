@@ -64,6 +64,18 @@ public final class Ui {
         return (JComponent) Box.createRigidArea(new Dimension(width, height));
     }
 
+    /** An icon, a small caps label and a value underneath, used in detail panels. */
+    public static JPanel fact(String icon, String label, String value) {
+        JPanel row = transparent(new java.awt.BorderLayout(10, 0));
+        JLabel i = new JLabel(Icons.get(icon, 16, gui.theme.Palette.TEAL));
+        i.setVerticalAlignment(JLabel.TOP);
+        i.setBorder(new javax.swing.border.EmptyBorder(2, 0, 0, 0));
+        row.add(i, java.awt.BorderLayout.WEST);
+        row.add(vstack(0, label(label.toUpperCase(), gui.theme.Typography.TINY, gui.theme.Palette.MUTED),
+                label(value, gui.theme.Typography.BODY, gui.theme.Palette.INK)), java.awt.BorderLayout.CENTER);
+        return row;
+    }
+
     public static String escape(String text) {
         if (text == null) {
             return "";

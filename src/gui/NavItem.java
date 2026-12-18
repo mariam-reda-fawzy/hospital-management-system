@@ -6,8 +6,8 @@ public enum NavItem {
     PATIENTS("Patients", "users", Group.CARE, true),
     DOCTORS("Doctors", "stethoscope", Group.CARE, true),
     APPOINTMENTS("Appointments", "calendar", Group.CARE, true),
-    QUEUE("Patient Queue", "queue", Group.CARE, false),
-    CONSULTATIONS("Consultations", "clipboard", Group.CARE, false),
+    QUEUE("Patient Queue", "queue", Group.CARE, true),
+    CONSULTATIONS("Consultations", "clipboard", Group.CARE, true),
     PHARMACY("Pharmacy", "pill", Group.OPERATIONS, true),
     BILLING("Billing", "receipt", Group.OPERATIONS, true),
     REPORTS("Reports", "chart", Group.OPERATIONS, true);

@@ -14,7 +14,8 @@ import gui.screens.DashboardScreen;
 import gui.screens.DoctorsScreen;
 import gui.screens.PatientsScreen;
 import gui.screens.PharmacyScreen;
-import gui.screens.PlaceholderScreen;
+import gui.screens.ConsultationsScreen;
+import gui.screens.QueueScreen;
 import gui.screens.ReportsScreen;
 import gui.screens.ScreenPanel;
 import gui.theme.Palette;
@@ -110,8 +111,8 @@ public class MainFrame extends JFrame implements Shell {
             case PATIENTS -> new PatientsScreen(this);
             case DOCTORS -> new DoctorsScreen(this);
             case APPOINTMENTS -> new AppointmentsScreen(this);
-            case QUEUE -> PlaceholderScreen.queue(this);
-            case CONSULTATIONS -> PlaceholderScreen.consultations(this);
+            case QUEUE -> new QueueScreen(this);
+            case CONSULTATIONS -> new ConsultationsScreen(this);
             case PHARMACY -> new PharmacyScreen(this);
             case BILLING -> new BillingScreen(this);
             case REPORTS -> new ReportsScreen(this);
@@ -129,6 +130,14 @@ public class MainFrame extends JFrame implements Shell {
         cards.show(content, item.name());
         rail.select(item);
         topBar.setScreen(screen.title(), screen.subtitle());
+    }
+
+    @Override
+    public void openConsultation(String consultationId) {
+        if (screens.get(NavItem.CONSULTATIONS) instanceof ConsultationsScreen consultations) {
+            consultations.focus(consultationId);
+        }
+        navigate(NavItem.CONSULTATIONS);
     }
 
     private void logout() {

@@ -57,4 +57,19 @@ public enum Role {
     public boolean canEditPatients() {
         return this == ADMINISTRATOR || this == RECEPTIONIST;
     }
+
+    /** Booking, rescheduling, cancelling and checking patients in belong to the front desk. */
+    public boolean canManageAppointments() {
+        return this == ADMINISTRATOR || this == RECEPTIONIST;
+    }
+
+    /** Starting and completing consultations, and prescribing, belong to doctors. */
+    public boolean canConsult() {
+        return this == ADMINISTRATOR || this == DOCTOR;
+    }
+
+    /** Dispensing prescriptions belongs to the pharmacy. */
+    public boolean canDispense() {
+        return this == ADMINISTRATOR || this == PHARMACIST;
+    }
 }

@@ -1,7 +1,13 @@
 package gui.screens;
 
+import Appointment.model.AppointmentPriority;
+import Appointment.model.AppointmentStatus;
 import gui.components.Avatar;
 import gui.components.Formats;
+import gui.components.Ui;
+import java.awt.event.MouseEvent;
+import java.awt.geom.Rectangle2D;
+import java.util.ArrayList;
 import gui.theme.Palette;
 import gui.theme.Typography;
 import people.Doctor;
@@ -26,7 +32,7 @@ import java.util.List;
 
 /**
  * Timeline board: one column per doctor, one row per hour, showing each
- * doctor's shift and slot grid for the selected day.
+ * doctor's shift, slot grid and booked appointments for the selected date.
  */
 class AvailabilityBoard extends JComponent {
 
@@ -35,16 +41,47 @@ class AvailabilityBoard extends JComponent {
     private static final int HEADER_H = 64;
     private static final int ROW_H = 52;
 
+    /** A booked visit drawn on the board. */
+    record Booking(String doctorId, LocalTime start, LocalTime end, String patient, AppointmentStatus status,
+                   AppointmentPriority priority) {
+    }
+
+    private record Block(Rectangle2D.Float area, Booking booking) {
+    }
+
     private List<Doctor> doctors = List.of();
-    private DayOfWeek day = LocalDate.now().getDayOfWeek();
+    private List<Booking> bookings = List.of();
+    private final List<Block> blocks = new ArrayList<>();
+    private LocalDate date = LocalDate.now();
+    private DayOfWeek day = date.getDayOfWeek();
     private int startHour = 8;
     private int endHour = 18;
 
     AvailabilityBoard() {
         setOpaque(false);
+        setToolTipText("");
     }
 
-    void setData(List<Doctor> doctors, DayOfWeek day) {
+    @Override
+    public String getToolTipText(MouseEvent e) {
+        for (Block b : blocks) {
+            if (b.area().contains(e.getPoint())) {
+                Booking k = b.booking();
+                return "<html><b>" + Ui.escape(k.patient()) + "</b><br>" + Formats.time(k.start()) + " – "
+                        + Formats.time(k.end()) + " · " + Formats.appointmentLabel(k.status())
+                        + " · " + Formats.priorityLabel(k.priority()) + " priority</html>";
+            }
+        }
+        return null;
+    }
+
+    void setData(List<Doctor> doctors, LocalDate date, List<Booking> bookings) {
+        this.bookings = List.copyOf(bookings);
+        this.date = date;
+        setData(doctors, date.getDayOfWeek());
+    }
+
+    private void setData(List<Doctor> doctors, DayOfWeek day) {
         this.doctors = List.copyOf(doctors);
         this.day = day;
         startHour = doctors.stream().mapToInt(d -> d.getStartTime().getHour()).min().orElse(8);
@@ -87,20 +124,22 @@ class AvailabilityBoard extends JComponent {
         }
         g2.setStroke(new BasicStroke(1f));
 
+        blocks.clear();
         for (int i = 0; i < doctors.size(); i++) {
             Doctor d = doctors.get(i);
             int x = LABEL_W + i * colW;
             paintHeader(g2, d, x, colW);
             if (d.getWorkingDays().contains(day)) {
-                paintShift(g2, d, x, colW);
+                paintShift(g2, d, x, colW, !bookedNearStart(d));
             } else {
                 paintOff(g2, x, colW);
             }
+            paintBookings(g2, d, x, colW);
         }
 
         // "now" marker
         LocalTime now = LocalTime.now();
-        if (day == LocalDate.now().getDayOfWeek() && now.getHour() >= startHour && now.getHour() < endHour
+        if (date.equals(LocalDate.now()) && now.getHour() >= startHour && now.getHour() < endHour
                 && !doctors.isEmpty()) {
             float y = yOf(now);
             g2.setColor(Palette.CORAL);
@@ -127,7 +166,14 @@ class AvailabilityBoard extends JComponent {
         g2.drawString(ellipsize(d.getDepartment().getName(), g2.getFontMetrics(), colW - 66), x + 52, 40);
     }
 
-    private void paintShift(Graphics2D g2, Doctor d, int x, int colW) {
+    /** True when a visit sits where the shift's label would be drawn. */
+    private boolean bookedNearStart(Doctor d) {
+        String doctorId = gui.integration.IdBridge.toAppointmentDoctor(d.getId());
+        LocalTime labelEnd = d.getStartTime().plusMinutes(50);
+        return bookings.stream().anyMatch(b -> b.doctorId().equals(doctorId) && b.start().isBefore(labelEnd));
+    }
+
+    private void paintShift(Graphics2D g2, Doctor d, int x, int colW, boolean label) {
         float y1 = yOf(d.getStartTime());
         float y2 = yOf(d.getEndTime());
         float bx = x + 8;
@@ -148,6 +194,9 @@ class AvailabilityBoard extends JComponent {
             t = t.plusMinutes(slot);
         }
 
+        if (!label) {
+            return;
+        }
         long minutes = Duration.between(d.getStartTime(), d.getEndTime()).toMinutes();
         long slots = minutes / slot;
         g2.setFont(Typography.SMALL_BOLD);
@@ -159,6 +208,40 @@ class AvailabilityBoard extends JComponent {
         if (!d.isActive()) {
             g2.setColor(Palette.CORAL_DARK);
             g2.drawString("Inactive", bx + 16, y1 + 54);
+        }
+    }
+
+    /** Booked visits as solid blocks on top of the shift, coloured by status. */
+    private void paintBookings(Graphics2D g2, Doctor d, int x, int colW) {
+        String doctorId = gui.integration.IdBridge.toAppointmentDoctor(d.getId());
+        for (Booking b : bookings) {
+            if (!b.doctorId().equals(doctorId)) {
+                continue;
+            }
+            float y1 = yOf(b.start());
+            float y2 = Math.max(yOf(b.end()), y1 + 18);
+            float bx = x + 22;
+            float bw = colW - 34;
+            Color fill = switch (b.status()) {
+                case BOOKED -> Palette.TEAL;
+                case CHECKED_IN -> Palette.TEAL_DARK;
+                case IN_PROGRESS -> Palette.TEAL_DEEP;
+                case COMPLETED -> Palette.alpha(Palette.MUTED, 150);
+                case CANCELLED, NO_SHOW -> Palette.alpha(Palette.CORAL, 110);
+            };
+            RoundRectangle2D.Float shape = new RoundRectangle2D.Float(bx, y1 + 1.5f, bw, y2 - y1 - 3, 10, 10);
+            g2.setColor(fill);
+            g2.fill(shape);
+            if (b.priority() == AppointmentPriority.URGENT || b.priority() == AppointmentPriority.HIGH) {
+                g2.setColor(b.priority() == AppointmentPriority.URGENT ? Palette.CORAL : Palette.BLUSH);
+                g2.fill(new RoundRectangle2D.Float(bx + bw - 8, y1 + 5, 4, Math.max(6, y2 - y1 - 10), 4, 4));
+            }
+            g2.setFont(Typography.SMALL_BOLD);
+            g2.setColor(Palette.WHITE);
+            FontMetrics fm = g2.getFontMetrics();
+            float textY = y1 + Math.min((y2 - y1) / 2f + fm.getAscent() / 2f - 2, 17);
+            g2.drawString(ellipsize(Formats.time(b.start()) + "  " + b.patient(), fm, (int) bw - 18), bx + 8, textY);
+            blocks.add(new Block(new Rectangle2D.Float(bx, y1, bw, y2 - y1), b));
         }
     }
 
