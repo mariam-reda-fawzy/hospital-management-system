@@ -1,6 +1,6 @@
 package Consultation.Decorator;
 
-public class ChargeDecorator implements Charge{
+public abstract class ChargeDecorator implements Charge{
     protected final Charge wrapped;
     protected final double extra;
 

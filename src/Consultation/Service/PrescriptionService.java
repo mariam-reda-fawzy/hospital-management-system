@@ -2,7 +2,6 @@ package Consultation.Service;
 
 import Consultation.Model.*;
 import Consultation.Repo.*;
-
 import java.io.IOException;
 import java.util.*;
 
@@ -16,10 +15,10 @@ public class PrescriptionService {
     }
 
     public Prescription createPrescription(String id, String consultationId, List<PrescriptionItem> items) throws IOException {
-        Consultation c = consultations.findById(consultationId).orElseThrow(() -> new NoSuchElementException("Consultation not found"));
+        Consultation c = consultations.findById(consultationId).orElseThrow(() -> new NoSuchElementException("Consultation not found!!!"));
         if (c.getStatus() != ConsultationStatus.IN_PROGRESS)
-            throw new IllegalStateException("Prescription can only be created during an active consultation");
-        Prescription p = new Prescription(id, consultationId, c.getPatientId(), c.getDoctorId(), items);
+            throw new IllegalStateException("Prescription can only be created during an active consultation!!!");
+        Prescription p = new Prescription(c.getDoctorId(), c.getPatientId(), consultationId, id, items);
         prescriptions.save(p);
         return p;
     }
