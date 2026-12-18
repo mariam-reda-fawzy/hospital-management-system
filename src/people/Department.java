@@ -15,6 +15,13 @@ public class Department implements Serializable {
         return String.format("D%03d", nextId++);
     }
 
+    /** After loading saved departments, continue numbering after the highest saved ID (no duplicate IDs). */
+    public static void continueNumberingAfter(java.util.Collection<Department> existing) {
+        for (Department d : existing) {
+            nextId = Math.max(nextId, IdNumbers.suffix(d.getId()) + 1);
+        }
+    }
+
     // Constructor
     public Department(String name) {
         setName(name);

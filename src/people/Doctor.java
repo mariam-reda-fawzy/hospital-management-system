@@ -31,6 +31,13 @@ public class Doctor implements Serializable {
         return String.format("DOC%03d", nextId++);
     }
 
+    /** After loading saved doctors, continue numbering after the highest saved ID (no duplicate IDs). */
+    public static void continueNumberingAfter(java.util.Collection<Doctor> existing) {
+        for (Doctor d : existing) {
+            nextId = Math.max(nextId, IdNumbers.suffix(d.getId()) + 1);
+        }
+    }
+
     // Constructor
    Doctor(String name, String phoneNumber,
                   Department department, String specialty,

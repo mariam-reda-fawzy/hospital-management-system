@@ -84,6 +84,29 @@ public class Inventory implements Serializable {
         }
     }
 
+    public void saveToFile() {
+        managers.FileManager.saveData(new HashMap<>(stock), "data/inventory.dat");
+    }
+
+    /**
+     * Replaces the current stock with the saved one. Loads into this same object, so
+     * observers that are already registered keep working.
+     */
+    @SuppressWarnings("unchecked")
+    public void loadFromFile() {
+        Object saved = managers.FileManager.loadData("data/inventory.dat");
+        Map<String, Integer> quantities = null;
+        if (saved instanceof Inventory inventory) {
+            quantities = inventory.stock;
+        } else if (saved instanceof Map<?, ?> map) {
+            quantities = (Map<String, Integer>) map;
+        }
+        if (quantities != null) {
+            stock.clear();
+            stock.putAll(quantities);
+        }
+    }
+
     private void readObject(ObjectInputStream in)
             throws IOException, ClassNotFoundException {
 

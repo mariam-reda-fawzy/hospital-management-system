@@ -37,14 +37,19 @@ public class InvoiceRepository {
         FileManager.saveData(invoices, "data/invoices.dat");
     }
 
-    @SuppressWarnings("unchecked")
+    /** Accepts both file formats: a map keyed by ID (current) or a plain list (older files). */
     public void loadFromFile() {
-        Map<String, Invoice> saved =
-                (Map<String, Invoice>) FileManager.loadData("data/invoices.dat");
+        Object saved = FileManager.loadData("data/invoices.dat");
+        java.util.Collection<?> values = saved instanceof Map<?, ?> map ? map.values()
+                : saved instanceof java.util.Collection<?> list ? list : null;
 
-        if (saved != null) {
+        if (values != null) {
             invoices.clear();
-            invoices.putAll(saved);
+            for (Object value : values) {
+                if (value instanceof Invoice invoice) {
+                    invoices.put(invoice.getId(), invoice);
+                }
+            }
         }
     }
 }

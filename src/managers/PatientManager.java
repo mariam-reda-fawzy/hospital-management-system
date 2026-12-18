@@ -31,6 +31,7 @@ public class PatientManager {
         }
 
         this.patients = new ArrayList<>(patients);
+        Patient.continueNumberingAfter(this.patients);
     }
 
     public int getPatientCount ()

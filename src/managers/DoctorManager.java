@@ -34,6 +34,7 @@ public class DoctorManager {
         }
 
         this.doctors = new ArrayList<>(doctors);
+        Doctor.continueNumberingAfter(this.doctors);
     }
 
     // Add doctor
