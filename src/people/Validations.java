@@ -10,6 +10,11 @@ public class Validations {
         return name != null && name.trim().matches("[a-zA-Z ]+");
     }
 
+    /** Letters, numbers and spaces only (no commas, dots, slashes or other symbols). */
+    public static boolean isValidAddress(String address) {
+        return address != null && address.trim().matches("[a-zA-Z0-9 ]+");
+    }
+
     public static boolean isValidPhone(String phone) {
         return phone != null && phone.matches("01[0125][0-9]{8}");
     }

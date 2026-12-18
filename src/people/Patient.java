@@ -78,6 +78,9 @@ public class Patient implements Serializable {
     }
 
     public void setAddress(String address) {
+        if (!Validations.isValidAddress(address)) {
+            throw new IllegalArgumentException("Invalid address. Use letters and numbers only.");
+        }
         this.address = address.trim();
     }
 
