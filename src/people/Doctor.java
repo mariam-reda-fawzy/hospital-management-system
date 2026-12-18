@@ -32,7 +32,7 @@ public class Doctor implements Serializable {
     }
 
     // Constructor
-    public Doctor(String name, String phoneNumber,
+   Doctor(String name, String phoneNumber,
                   Department department, String specialty,
                   ArrayList<DayOfWeek> workingDays,
                   LocalTime startTime, LocalTime endTime,
