@@ -6,7 +6,8 @@ import gui.theme.Theme;
 import javax.swing.SwingUtilities;
 
 /** Entry point of the graphical application. */
-public final class App {
+public final class
+App {
 
     private App() {
     }

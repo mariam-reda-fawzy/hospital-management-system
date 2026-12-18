@@ -88,10 +88,6 @@ public class Inventory implements Serializable {
         managers.FileManager.saveData(new HashMap<>(stock), "data/inventory.dat");
     }
 
-    /**
-     * Replaces the current stock with the saved one. Loads into this same object, so
-     * observers that are already registered keep working.
-     */
     @SuppressWarnings("unchecked")
     public void loadFromFile() {
         Object saved = managers.FileManager.loadData("data/inventory.dat");

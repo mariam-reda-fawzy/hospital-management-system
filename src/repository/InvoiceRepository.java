@@ -37,7 +37,6 @@ public class InvoiceRepository {
         FileManager.saveData(invoices, "data/invoices.dat");
     }
 
-    /** Accepts both file formats: a map keyed by ID (current) or a plain list (older files). */
     public void loadFromFile() {
         Object saved = FileManager.loadData("data/invoices.dat");
         java.util.Collection<?> values = saved instanceof Map<?, ?> map ? map.values()
