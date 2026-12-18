@@ -7,10 +7,19 @@ import java.util.ArrayList;
 
 public class PatientManager {
     private ArrayList<Patient> patients;
+    private static PatientManager instance;
 
-    public PatientManager() {
-        this.patients = new ArrayList<Patient>();
+    private PatientManager() {
+        this.patients = new ArrayList<>();
     }
+
+    public static PatientManager getInstance() {
+        if (instance == null) {
+            instance = new PatientManager();
+        }
+        return instance;
+    }
+
 
     public ArrayList<Patient> getAllPatients() {
         return new ArrayList<>(patients);

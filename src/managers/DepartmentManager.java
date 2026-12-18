@@ -8,9 +8,17 @@ import java.util.ArrayList;
 
 public class DepartmentManager {
     private ArrayList<Department> departments;
+    private static DepartmentManager instance;
 
-    public DepartmentManager() {
+    private DepartmentManager() {
         departments = new ArrayList<>();
+    }
+
+    public static DepartmentManager getInstance() {
+        if (instance == null) {
+            instance = new DepartmentManager();
+        }
+        return instance;
     }
 
     public ArrayList<Department> getAllDepartments() {

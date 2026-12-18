@@ -10,10 +10,17 @@ import java.time.DayOfWeek;
 
 public class DoctorManager {
     private ArrayList<Doctor> doctors;
+    private static DoctorManager instance;
 
-    // Constructor
-    public DoctorManager() {
+    private DoctorManager() {
         doctors = new ArrayList<>();
+    }
+
+    public static DoctorManager getInstance() {
+        if (instance == null) {
+            instance = new DoctorManager();
+        }
+        return instance;
     }
 
     // Get all doctors
