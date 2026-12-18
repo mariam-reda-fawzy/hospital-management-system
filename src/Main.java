@@ -6,6 +6,7 @@ import model.pharmacy.*;
 import patterns.observer.*;
 import patterns.strategy.*;
 
+import people.*;
 import repository.*;
 import service.*;
 import util.*;
@@ -15,7 +16,6 @@ import java.time.LocalDate;
 public class Main {
 
     public static void main(String[] args) {
-
         System.out.println("======================================");
         System.out.println("       HOSPITAL SYSTEM TESTING");
         System.out.println("======================================");
